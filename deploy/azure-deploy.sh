@@ -10,7 +10,7 @@ STORAGE_ACCOUNT="${AZURE_STORAGE_ACCOUNT:-stgarsipcloud$RANDOM}"
 CONTAINER_NAME="${AZURE_STORAGE_CONTAINER:-documents}"
 ACA_ENV="${ACA_ENV_NAME:-env-arsipcloud}"
 APP_NAME="${CONTAINER_APP_NAME:-arsipcloud-app}"
-IMAGE_URL="${CONTAINER_IMAGE:-ghcr.io/USERNAME/arsipcloud:latest}"
+IMAGE_URL="${CONTAINER_IMAGE:-ghcr.io/wiratamarkt/cloud-computing-salsa:latest}"
 JWT_SECRET_VALUE="${JWT_SECRET:-$(openssl rand -hex 32)}"
 DATABASE_URL_VALUE="${DATABASE_URL:-}"
 
@@ -43,6 +43,27 @@ az containerapp env create \
   --location "$LOCATION"
 
 echo "[4/5] Deploy Container App dengan HTTPS publik & Scale-to-Zero (Consumption)"
+SECRETS=(
+  "jwt-secret=$JWT_SECRET_VALUE"
+  "azure-storage-conn=$STORAGE_CONN"
+)
+ENV_VARS=(
+  "NODE_ENV=production"
+  "PORT=3000"
+  "JWT_SECRET=secretref:jwt-secret"
+  "AZURE_STORAGE_CONNECTION_STRING=secretref:azure-storage-conn"
+  "AZURE_STORAGE_CONTAINER=$CONTAINER_NAME"
+  "AZURE_RESOURCE_GROUP=$RESOURCE_GROUP"
+  "AZURE_REGION=$LOCATION"
+  "CONTAINER_APP_NAME=$APP_NAME"
+  "CONTAINER_APP_REVISION=rev-1"
+)
+
+if [ -n "$DATABASE_URL_VALUE" ]; then
+  SECRETS+=("db-url=$DATABASE_URL_VALUE")
+  ENV_VARS+=("DATABASE_URL=secretref:db-url")
+fi
+
 az containerapp create \
   --name "$APP_NAME" \
   --resource-group "$RESOURCE_GROUP" \
@@ -54,20 +75,8 @@ az containerapp create \
   --max-replicas 2 \
   --cpu 0.25 \
   --memory 0.5Gi \
-  --secrets \
-    jwt-secret="$JWT_SECRET_VALUE" \
-    azure-storage-conn="$STORAGE_CONN" \
-    db-url="${DATABASE_URL_VALUE:-sqlite-fallback}" \
-  --env-vars \
-    NODE_ENV=production \
-    PORT=3000 \
-    JWT_SECRET=secretref:jwt-secret \
-    AZURE_STORAGE_CONNECTION_STRING=secretref:azure-storage-conn \
-    AZURE_STORAGE_CONTAINER="$CONTAINER_NAME" \
-    AZURE_RESOURCE_GROUP="$RESOURCE_GROUP" \
-    AZURE_REGION="$LOCATION" \
-    CONTAINER_APP_NAME="$APP_NAME" \
-    CONTAINER_APP_REVISION=rev-1
+  --secrets "${SECRETS[@]}" \
+  --env-vars "${ENV_VARS[@]}"
 
 echo "[5/5] URL publik aplikasi:"
 az containerapp show \
