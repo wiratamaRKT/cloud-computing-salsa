@@ -82,8 +82,10 @@ async function initDb() {
         password_hash TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
         created_at TEXT NOT NULL
-      );
+      )
+    `);
 
+    await pgPool.query(`
       CREATE TABLE IF NOT EXISTS documents (
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -95,7 +97,7 @@ async function initDb() {
         size_bytes INTEGER NOT NULL,
         storage_driver TEXT NOT NULL,
         created_at TEXT NOT NULL
-      );
+      )
     `);
     return;
   }

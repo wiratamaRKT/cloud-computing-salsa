@@ -93,7 +93,11 @@ async function initStorage() {
     return;
   }
 
-  const supabaseUrl = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const supabaseUrl = (process.env.SUPABASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/rest\/v1$/i, '')
+    .replace(/\/+$/, '');
   const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (supabaseUrl && supabaseKey) {
     storageMode = 'supabase-storage';

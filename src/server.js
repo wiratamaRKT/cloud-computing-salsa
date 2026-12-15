@@ -161,7 +161,19 @@ async function initApp() {
   await seedInitialData();
 }
 
-function createApp() {
+let sharedInitPromise = null;
+
+function ensureInitialized() {
+  if (!sharedInitPromise) {
+    sharedInitPromise = initApp().catch((err) => {
+      sharedInitPromise = null;
+      throw err;
+    });
+  }
+  return sharedInitPromise;
+}
+
+function createApp(options = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -173,6 +185,17 @@ function createApp() {
   });
 
   app.use(express.json({ limit: '1mb' }));
+
+  if (options.autoInit) {
+    app.use('/api', async (_req, _res, next) => {
+      try {
+        await ensureInitialized();
+        next();
+      } catch (err) {
+        next(err);
+      }
+    });
+  }
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -485,7 +508,8 @@ if (require.main === module) {
     });
 }
 
-module.exports = {
-  createApp,
-  initApp
-};
+const defaultApp = createApp({ autoInit: true });
+defaultApp.createApp = createApp;
+defaultApp.initApp = initApp;
+
+module.exports = defaultApp;
