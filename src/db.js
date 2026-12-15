@@ -1,6 +1,5 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
 const { Pool } = require('pg');
 
 let mode = 'sqlite';
@@ -59,6 +58,10 @@ async function execute(sql, params = []) {
 }
 
 async function initDb() {
+  if (pgPool || sqliteDb) {
+    return;
+  }
+
   const databaseUrl = (process.env.DATABASE_URL || '').trim();
   if (databaseUrl) {
     mode = 'postgresql';
@@ -66,7 +69,9 @@ async function initDb() {
       databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
     pgPool = new Pool({
       connectionString: databaseUrl,
-      ssl: isLocalHost ? false : { rejectUnauthorized: false }
+      ssl: isLocalHost ? false : { rejectUnauthorized: false },
+      max: 3,
+      idleTimeoutMillis: 10000
     });
 
     await pgPool.query(`
@@ -96,6 +101,7 @@ async function initDb() {
   }
 
   mode = 'sqlite';
+  const { DatabaseSync } = require('node:sqlite');
   const dataDir = getDataDir();
   fs.mkdirSync(dataDir, { recursive: true });
   const dbPath = path.join(dataDir, 'arsipcloud.db');

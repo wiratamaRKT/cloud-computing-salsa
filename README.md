@@ -48,18 +48,19 @@ Buka `http://localhost:3000`. Pada boot pertama, sistem otomatis membuat folder 
 npm test
 ```
 
-## Deploy Gratis Tanpa Kartu (Supabase + Render)
+## Deploy Gratis Tanpa Kartu (Vercel + Supabase)
 
 1. **Siapkan Supabase (Database + Object Storage)**:
    - Buat project gratis di [supabase.com](https://supabase.com) (region **Singapore**).
-   - Buka **Project Settings → Database** → copy Connection String **Transaction/Session Pooler** (IPv4) ke `DATABASE_URL`.
-   - Buka **Project Settings → API** → copy **Project URL** ke `SUPABASE_URL` dan **service_role** key ke `SUPABASE_SERVICE_ROLE_KEY`.
-2. **Deploy Container di Render**:
-   - Login ke [render.com](https://render.com) menggunakan GitHub → klik **New + → Blueprint** (atau **Web Service**) dan pilih repo ini (`render.yaml` sudah tersedia).
-   - Isi 3 environment variables rahasia: `DATABASE_URL`, `SUPABASE_URL`, dan `SUPABASE_SERVICE_ROLE_KEY`.
-   - Tunggu build Docker selesai — aplikasi langsung aktif dengan URL HTTPS publik (`https://...onrender.com`).
+   - Buka **Connect → Session pooler** → copy connection string ke `DATABASE_URL`.
+   - Buka **Project Settings → Data API** → copy **Project URL** ke `SUPABASE_URL`.
+   - Buka **Project Settings → API Keys → View legacy API keys** → copy key **`service_role`** ke `SUPABASE_SERVICE_ROLE_KEY`.
+2. **Deploy di Vercel**:
+   - Login ke [vercel.com](https://vercel.com) menggunakan GitHub → **Add New... → Project** → pilih repo ini (`api/index.js` dan `vercel.json` sudah siap).
+   - Pada bagian **Environment Variables**, isi: `NODE_ENV`, `JWT_SECRET`, `SUPABASE_STORAGE_BUCKET`, `DATABASE_URL`, `SUPABASE_URL`, dan `SUPABASE_SERVICE_ROLE_KEY`.
+   - Klik **Deploy** — aplikasi langsung aktif dengan URL HTTPS publik (`https://...vercel.app`).
 
-## Opsi Deploy ke Microsoft Azure
+## Opsi Lain: Render (Docker) & Microsoft Azure
 
 1. Image otomatis di-build ke GitHub Container Registry (`ghcr.io`) melalui `.github/workflows/docker.yml`.
 2. Jalankan `deploy/azure-deploy.sh` di Azure Cloud Shell untuk membuat Resource Group, Storage Account private container, dan Azure Container Apps.

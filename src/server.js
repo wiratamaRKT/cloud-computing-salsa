@@ -61,18 +61,28 @@ async function seedInitialData() {
   if (userCount === 0) {
     const adminHash = await auth.hashPassword('admin123');
     const userHash = await auth.hashPassword('user123');
-    adminUser = await db.createUser({
-      name: 'Admin Cloud',
-      email: 'admin@arsipcloud.id',
-      passwordHash: adminHash,
-      role: 'admin'
-    });
-    regularUser = await db.createUser({
-      name: 'Salsa Mahasiswi',
-      email: 'salsa@arsipcloud.id',
-      passwordHash: userHash,
-      role: 'user'
-    });
+    try {
+      adminUser = await db.createUser({
+        name: 'Admin Cloud',
+        email: 'admin@arsipcloud.id',
+        passwordHash: adminHash,
+        role: 'admin'
+      });
+      regularUser = await db.createUser({
+        name: 'Salsa Mahasiswi',
+        email: 'salsa@arsipcloud.id',
+        passwordHash: userHash,
+        role: 'user'
+      });
+    } catch (err) {
+      const isUnique =
+        err.code === '23505' || String(err.message || '').includes('UNIQUE');
+      if (!isUnique) {
+        throw err;
+      }
+      adminUser = await db.findUserByEmail('admin@arsipcloud.id');
+      regularUser = await db.findUserByEmail('salsa@arsipcloud.id');
+    }
   } else {
     adminUser = await db.findUserByEmail('admin@arsipcloud.id');
     regularUser = await db.findUserByEmail('salsa@arsipcloud.id');
@@ -401,6 +411,7 @@ function createApp() {
       const storageInfo = storage.getStorageDriverInfo();
       const dbInfo = db.getDriverInfo();
 
+      const isVercel = Boolean(process.env.VERCEL);
       const isRender = Boolean(process.env.RENDER || process.env.RENDER_SERVICE_NAME);
       const isAzure = Boolean(process.env.AZURE_STORAGE_CONNECTION_STRING || process.env.CONTAINER_APP_NAME);
 
@@ -408,11 +419,13 @@ function createApp() {
         storage: storageInfo,
         database: dbInfo,
         cloud: {
-          provider: isRender ? 'Render (Docker)' : (isAzure ? 'Microsoft Azure' : 'Lokal (Docker / Node.js)'),
-          resourceGroup: process.env.AZURE_RESOURCE_GROUP || (isRender ? 'render-web-service' : 'rg-arsipcloud'),
-          region: process.env.CLOUD_REGION || process.env.AZURE_REGION || (isRender ? 'singapore' : 'local'),
-          containerAppName: process.env.RENDER_SERVICE_NAME || process.env.CONTAINER_APP_NAME || 'arsipcloud-app',
-          revision: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7) || process.env.CONTAINER_APP_REVISION || 'local-dev'
+          provider: isVercel
+            ? 'Vercel (Cloud Platform)'
+            : (isRender ? 'Render (Docker)' : (isAzure ? 'Microsoft Azure' : 'Lokal (Docker / Node.js)')),
+          resourceGroup: process.env.AZURE_RESOURCE_GROUP || (isVercel ? 'vercel-serverless' : (isRender ? 'render-web-service' : 'rg-arsipcloud')),
+          region: process.env.VERCEL_REGION || process.env.CLOUD_REGION || process.env.AZURE_REGION || (isRender ? 'singapore' : 'local'),
+          containerAppName: process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.RENDER_SERVICE_NAME || process.env.CONTAINER_APP_NAME || 'arsipcloud-app',
+          revision: (process.env.VERCEL_GIT_COMMIT_SHA || process.env.RENDER_GIT_COMMIT || '').slice(0, 7) || process.env.CONTAINER_APP_REVISION || 'local-dev'
         },
         runtime: getClientRuntimeInfo(),
         security: {

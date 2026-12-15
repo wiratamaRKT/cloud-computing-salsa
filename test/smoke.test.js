@@ -299,3 +299,18 @@ test('Supabase Storage driver initializes bucket, uploads, downloads, and delete
     await new Promise((resolve) => mockSupabase.close(resolve));
   }
 });
+
+test('Vercel serverless handler serves GET /api/health with 200 OK', async () => {
+  const handler = require('../api/index');
+  const vercelServer = http.createServer(handler);
+  await new Promise((resolve) => vercelServer.listen(0, '127.0.0.1', resolve));
+  const addr = vercelServer.address();
+  try {
+    const res = await fetch(`http://127.0.0.1:${addr.port}/api/health`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.status, 'ok');
+  } finally {
+    await new Promise((resolve) => vercelServer.close(resolve));
+  }
+});
