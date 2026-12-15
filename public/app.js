@@ -77,6 +77,7 @@ const els = {
   resCpuCount: document.getElementById('res-cpu-count'),
   resPlatform: document.getElementById('res-platform'),
   resourceKvList: document.getElementById('resource-kv-list'),
+  flowComputeLabel: document.getElementById('flow-compute-label'),
   flowStorageLabel: document.getElementById('flow-storage-label'),
   flowDbLabel: document.getElementById('flow-db-label'),
   toast: document.getElementById('toast')
@@ -440,9 +441,9 @@ async function loadResources() {
     els.resPlatform.textContent = data.runtime.platform;
 
     const rows = [
-      ['Resource Group', data.cloud.resourceGroup],
-      ['Region Azure', data.cloud.region],
-      ['Container App', data.cloud.containerAppName],
+      ['Cloud Provider', data.cloud.provider],
+      ['Service / App', data.cloud.containerAppName],
+      ['Region', data.cloud.region],
       ['Revision', data.cloud.revision],
       ['Hostname Container', data.runtime.hostname],
       ['Driver Storage', `${data.storage.label} (${data.storage.container})`],
@@ -461,6 +462,7 @@ async function loadResources() {
       )
       .join('');
 
+    els.flowComputeLabel.textContent = data.cloud.provider;
     els.flowStorageLabel.textContent = data.storage.label;
     els.flowDbLabel.textContent = data.database.label;
   } catch (err) {

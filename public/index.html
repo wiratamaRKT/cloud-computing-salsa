@@ -22,7 +22,7 @@
           <span class="brand-wordmark">ArsipCloud</span>
         </div>
 
-        <h1 class="auth-headline">Pengelola dokumen cloud dengan penyimpanan Azure Blob dan analitik MapReduce</h1>
+        <h1 class="auth-headline">Pengelola dokumen cloud dengan object storage dan analitik MapReduce</h1>
         <p class="auth-subhead">Unggah, kelola hak akses pengguna, pantau metrik container, dan ringkas isi dokumen secara langsung dari satu ruang kerja</p>
 
         <div class="arch-preview-panel">
@@ -33,7 +33,7 @@
           <div class="arch-layer-list">
             <div class="arch-layer-row">
               <span class="arch-layer-name">Virtualisasi &amp; Hosting</span>
-              <span class="mono-meta">Azure Container Apps</span>
+              <span class="mono-meta">Docker Container</span>
             </div>
             <div class="arch-layer-row">
               <span class="arch-layer-name">Keamanan &amp; Otorisasi</span>
@@ -41,7 +41,7 @@
             </div>
             <div class="arch-layer-row">
               <span class="arch-layer-name">Penyimpanan Objek</span>
-              <span class="mono-meta">Azure Blob Storage</span>
+              <span class="mono-meta">Cloud Object Storage</span>
             </div>
             <div class="arch-layer-row">
               <span class="arch-layer-name">Analitik Dokumen</span>
@@ -447,13 +447,13 @@
 
           <div class="analytics-split">
             <div class="card summary-card">
-              <h2 class="section-heading">Konfigurasi Azure &amp; driver aktif</h2>
+              <h2 class="section-heading">Konfigurasi cloud &amp; driver aktif</h2>
               <div id="resource-kv-list" class="kv-list"></div>
             </div>
 
             <div class="card summary-card">
               <h2 class="section-heading">Alur arsitektur permintaan</h2>
-              <p class="card-caption">Pemetaan komponen cloud dalam satu Resource Group</p>
+              <p class="card-caption">Pemetaan komponen arsitektur cloud dan penyimpanan aktif</p>
               <div class="flow-diagram">
                 <div class="flow-node">
                   <span class="flow-node-title">Client Browser</span>
@@ -461,14 +461,14 @@
                 </div>
                 <div class="flow-arrow" aria-hidden="true">↓</div>
                 <div class="flow-node is-accent">
-                  <span class="flow-node-title">Azure Container Apps (Docker)</span>
+                  <span id="flow-compute-label" class="flow-node-title">Docker Container (Cloud)</span>
                   <span class="mono-meta">Express · Auth RBAC · MapReduce</span>
                 </div>
                 <div class="flow-arrow" aria-hidden="true">↓</div>
                 <div class="flow-targets">
                   <div class="flow-node">
                     <span class="flow-node-title">Object Storage</span>
-                    <span id="flow-storage-label" class="mono-meta">Azure Blob Storage</span>
+                    <span id="flow-storage-label" class="mono-meta">Cloud Object Storage</span>
                   </div>
                   <div class="flow-node">
                     <span class="flow-node-title">Metadata DB</span>

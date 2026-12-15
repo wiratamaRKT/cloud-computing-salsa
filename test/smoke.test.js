@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -10,6 +11,7 @@ process.env.JWT_SECRET = 'test-secret-key-for-smoke';
 process.env.NODE_ENV = 'test';
 
 const db = require('../src/db');
+const storage = require('../src/storage');
 const { createApp, initApp } = require('../src/server');
 
 let server;
@@ -203,4 +205,97 @@ test('Admin can list all users, view all documents, and inspect system resources
   assert.equal(sysBody.cloud.resourceGroup, 'rg-arsipcloud');
   assert.equal(sysBody.security.rbacEnabled, true);
   assert.ok(sysBody.runtime.cpuCount >= 1);
+});
+
+test('Supabase Storage driver initializes bucket, uploads, downloads, and deletes objects', async () => {
+  const objects = new Map();
+  let bucketCreated = false;
+
+  const mockSupabase = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks);
+      assert.equal(req.headers.apikey, 'mock-service-key');
+      assert.equal(req.headers.authorization, 'Bearer mock-service-key');
+
+      if (req.method === 'POST' && req.url === '/storage/v1/bucket') {
+        const payload = JSON.parse(body.toString('utf8'));
+        assert.equal(payload.id, 'docs-bucket');
+        assert.equal(payload.public, false);
+        bucketCreated = true;
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ name: 'docs-bucket' }));
+      }
+
+      if (req.method === 'POST' && req.url.startsWith('/storage/v1/object/docs-bucket/')) {
+        const key = decodeURIComponent(req.url.slice('/storage/v1/object/docs-bucket/'.length));
+        objects.set(key, body);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ Key: key }));
+      }
+
+      if (req.method === 'GET' && req.url.startsWith('/storage/v1/object/docs-bucket/')) {
+        const key = decodeURIComponent(req.url.slice('/storage/v1/object/docs-bucket/'.length));
+        if (!objects.has(key)) {
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ error: 'Object not found' }));
+        }
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        return res.end(objects.get(key));
+      }
+
+      if (req.method === 'DELETE' && req.url === '/storage/v1/object/docs-bucket') {
+        const payload = JSON.parse(body.toString('utf8'));
+        for (const prefix of payload.prefixes || []) {
+          objects.delete(prefix);
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify([]));
+      }
+
+      res.writeHead(404);
+      res.end('Not found');
+    });
+  });
+
+  await new Promise((resolve) => mockSupabase.listen(0, '127.0.0.1', resolve));
+  const addr = mockSupabase.address();
+
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const prevBucket = process.env.SUPABASE_STORAGE_BUCKET;
+
+  try {
+    process.env.SUPABASE_URL = `http://127.0.0.1:${addr.port}`;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'mock-service-key';
+    process.env.SUPABASE_STORAGE_BUCKET = 'docs-bucket';
+
+    await storage.initStorage();
+    assert.equal(bucketCreated, true);
+    assert.deepEqual(storage.getStorageDriverInfo(), {
+      driver: 'supabase-storage',
+      label: 'Supabase Storage',
+      container: 'docs-bucket',
+      cloud: true
+    });
+
+    const samplePayload = Buffer.from('uji-supabase-storage', 'utf8');
+    await storage.uploadBlob('2/uji file.txt', samplePayload, 'text/plain');
+    const downloaded = await storage.downloadBlob('2/uji file.txt');
+    assert.equal(downloaded.toString('utf8'), 'uji-supabase-storage');
+
+    await storage.deleteBlob('2/uji file.txt');
+    await assert.rejects(() => storage.downloadBlob('2/uji file.txt'), (err) => err.statusCode === 404);
+  } finally {
+    if (prevUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+    if (prevBucket === undefined) delete process.env.SUPABASE_STORAGE_BUCKET;
+    else process.env.SUPABASE_STORAGE_BUCKET = prevBucket;
+
+    await storage.initStorage();
+    await new Promise((resolve) => mockSupabase.close(resolve));
+  }
 });

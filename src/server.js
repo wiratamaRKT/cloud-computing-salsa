@@ -84,16 +84,16 @@ async function seedInitialData() {
     const samples = [
       {
         userId: adminUser.id,
-        title: 'Catatan Arsitektur Azure Container Apps',
+        title: 'Catatan Arsitektur Cloud & Container',
         category: 'Teknis',
-        originalName: 'catatan-arsitektur-azure.md',
+        originalName: 'catatan-arsitektur-cloud.md',
         mimeType: 'text/markdown',
         content: [
           '# Arsitektur Cloud ArsipCloud',
           '',
-          'Layanan aplikasi berjalan di dalam container Docker pada Azure Container Apps.',
-          'Seluruh resource ditempatkan di dalam satu Resource Group untuk memudahkan resource management.',
-          'Dokumen disimpan pada Azure Blob Storage dengan akses container private.',
+          'Layanan aplikasi berjalan di dalam container Docker pada platform cloud.',
+          'Seluruh komponen dikelola terpusat untuk memudahkan resource management.',
+          'Dokumen disimpan pada Cloud Object Storage (Azure Blob / Supabase Storage) dengan akses private.',
           'Autentikasi memakai JWT HttpOnly dan otorisasi berbasis peran admin serta user.'
         ].join('\n')
       },
@@ -105,7 +105,7 @@ async function seedInitialData() {
         mimeType: 'text/plain',
         content: [
           'Praktikum Virtualisasi dan Container Cloud Computing.',
-          'Container Docker membungkus runtime Node.js bersama modul penyimpanan Azure Blob.',
+          'Container Docker membungkus runtime Node.js bersama modul penyimpanan Cloud Storage.',
           'Keamanan cloud dijaga lewat environment variable secret, HTTPS, dan kontrol akses RBAC.',
           'Analitik MapReduce memproses dokumen teks melalui fase Map, Shuffle, dan Reduce.'
         ].join('\n')
@@ -117,12 +117,12 @@ async function seedInitialData() {
         originalName: 'rekap-inventaris-lab.csv',
         mimeType: 'text/csv',
         content: [
-          'komponen,layanan_azure,status,catatan',
-          'virtualization,Azure Container Apps,aktif,container docker port 3000',
-          'cloud_storage,Azure Blob Storage,aktif,private container documents',
-          'database,Azure Database PostgreSQL,opsional,fallback sqlite lokal',
+          'komponen,layanan_cloud,status,catatan',
+          'virtualization,Docker Container (Render / Azure),aktif,container docker port 3000',
+          'cloud_storage,Supabase Storage / Azure Blob,aktif,private bucket documents',
+          'database,PostgreSQL Cloud,aktif,fallback sqlite lokal',
           'security,RBAC JWT HTTPS,aktif,autentikasi peran admin dan user',
-          'resource_management,Azure Resource Group,aktif,monitoring cpu memori metrik'
+          'resource_management,Cloud Metrics & Environment,aktif,monitoring cpu memori metrik'
         ].join('\n')
       }
     ];
@@ -401,14 +401,18 @@ function createApp() {
       const storageInfo = storage.getStorageDriverInfo();
       const dbInfo = db.getDriverInfo();
 
+      const isRender = Boolean(process.env.RENDER || process.env.RENDER_SERVICE_NAME);
+      const isAzure = Boolean(process.env.AZURE_STORAGE_CONNECTION_STRING || process.env.CONTAINER_APP_NAME);
+
       res.json({
         storage: storageInfo,
         database: dbInfo,
         cloud: {
-          resourceGroup: process.env.AZURE_RESOURCE_GROUP || 'rg-arsipcloud',
-          region: process.env.AZURE_REGION || 'southeastasia',
-          containerAppName: process.env.CONTAINER_APP_NAME || 'arsipcloud-app',
-          revision: process.env.CONTAINER_APP_REVISION || 'local-dev'
+          provider: isRender ? 'Render (Docker)' : (isAzure ? 'Microsoft Azure' : 'Lokal (Docker / Node.js)'),
+          resourceGroup: process.env.AZURE_RESOURCE_GROUP || (isRender ? 'render-web-service' : 'rg-arsipcloud'),
+          region: process.env.CLOUD_REGION || process.env.AZURE_REGION || (isRender ? 'singapore' : 'local'),
+          containerAppName: process.env.RENDER_SERVICE_NAME || process.env.CONTAINER_APP_NAME || 'arsipcloud-app',
+          revision: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7) || process.env.CONTAINER_APP_REVISION || 'local-dev'
         },
         runtime: getClientRuntimeInfo(),
         security: {
