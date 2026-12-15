@@ -3,9 +3,7 @@ const state = {
   authMode: 'login',
   activeView: 'documents',
   selectedCategory: 'Semua',
-  searchQuery: '',
-  documents: [],
-  storageInfo: null
+  searchQuery: ''
 };
 
 const els = {
@@ -233,9 +231,6 @@ async function loadDocuments() {
     const query = params.toString();
     const data = await apiFetch(`/api/documents${query ? `?${query}` : ''}`);
 
-    state.documents = data.documents;
-    state.storageInfo = data.storage;
-
     els.statDocCount.textContent = String(data.stats.totalDocuments);
     els.statDocNote.textContent = state.user?.role === 'admin' ? 'Seluruh akun terdaftar' : 'Milik akun aktif';
     els.statTotalBytes.textContent = formatBytes(data.stats.totalBytes);
@@ -442,7 +437,7 @@ async function loadResources() {
 
     const rows = [
       ['Cloud Provider', data.cloud.provider],
-      ['Service / App', data.cloud.containerAppName],
+      ['Service / App', data.cloud.serviceName],
       ['Region', data.cloud.region],
       ['Revision', data.cloud.revision],
       ['Hostname Container', data.runtime.hostname],

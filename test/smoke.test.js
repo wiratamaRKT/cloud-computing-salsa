@@ -202,7 +202,8 @@ test('Admin can list all users, view all documents, and inspect system resources
   });
   assert.equal(sysRes.status, 200);
   const sysBody = await sysRes.json();
-  assert.equal(sysBody.cloud.resourceGroup, 'rg-arsipcloud');
+  assert.equal(sysBody.cloud.provider, 'Lokal (Docker / Node.js)');
+  assert.equal(sysBody.cloud.serviceName, 'arsipcloud-app');
   assert.equal(sysBody.security.rbacEnabled, true);
   assert.ok(sysBody.runtime.cpuCount >= 1);
 });

@@ -1,7 +1,7 @@
 {
   "name": "arsipcloud",
   "version": "1.0.0",
-  "description": "Manajer dokumen cloud dengan Azure Blob Storage, RBAC, dan analitik MapReduce",
+  "description": "Manajer dokumen cloud dengan Supabase Storage, PostgreSQL, RBAC, dan analitik MapReduce",
   "type": "commonjs",
   "main": "src/server.js",
   "scripts": {
@@ -9,7 +9,6 @@
     "test": "node --test test/smoke.test.js"
   },
   "dependencies": {
-    "@azure/storage-blob": "^12.26.0",
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",

@@ -22,12 +22,11 @@ services:
       NODE_ENV: development
       JWT_SECRET: dev-docker-secret-ganti-di-production
       DATABASE_URL: postgres://arsipcloud:arsipcloud_dev_password@postgres:5432/arsipcloud
-      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
-      AZURE_STORAGE_CONTAINER: documents
-      AZURE_RESOURCE_GROUP: rg-arsipcloud
-      AZURE_REGION: southeastasia
-      CONTAINER_APP_NAME: arsipcloud-app
-      CONTAINER_APP_REVISION: docker-compose-local
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      SUPABASE_STORAGE_BUCKET: documents
+      CLOUD_SERVICE_NAME: arsipcloud-docker
+      CLOUD_REGION: local
     depends_on:
       postgres:
         condition: service_healthy

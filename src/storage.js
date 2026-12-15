@@ -1,9 +1,7 @@
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const { BlobServiceClient } = require('@azure/storage-blob');
 
-let containerClient = null;
 let supabaseConfig = null;
 let storageMode = 'local-fs';
 
@@ -15,21 +13,10 @@ function getBlobRootDir() {
 }
 
 function getContainerName() {
-  if (storageMode === 'supabase-storage') {
-    return (process.env.SUPABASE_STORAGE_BUCKET || 'documents').trim();
-  }
-  return (process.env.AZURE_STORAGE_CONTAINER || 'documents').trim();
+  return (process.env.SUPABASE_STORAGE_BUCKET || 'documents').trim();
 }
 
 function getStorageDriverInfo() {
-  if (storageMode === 'azure-blob') {
-    return {
-      driver: 'azure-blob',
-      label: 'Azure Blob Storage',
-      container: getContainerName(),
-      cloud: true
-    };
-  }
   if (storageMode === 'supabase-storage') {
     return {
       driver: 'supabase-storage',
@@ -82,26 +69,15 @@ function supabaseHeaders(extra = {}) {
 }
 
 async function initStorage() {
-  const connStr = (process.env.AZURE_STORAGE_CONNECTION_STRING || '').trim();
-  if (connStr) {
-    storageMode = 'azure-blob';
-    supabaseConfig = null;
-    const serviceClient = BlobServiceClient.fromConnectionString(connStr);
-    containerClient = serviceClient.getContainerClient(getContainerName());
-    // Default createIfNotExists() creates a private container (no anonymous public access).
-    await containerClient.createIfNotExists();
-    return;
-  }
-
   const supabaseUrl = (process.env.SUPABASE_URL || '')
     .trim()
     .replace(/\/+$/, '')
     .replace(/\/rest\/v1$/i, '')
     .replace(/\/+$/, '');
   const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+
   if (supabaseUrl && supabaseKey) {
     storageMode = 'supabase-storage';
-    containerClient = null;
     const bucket = getContainerName();
     supabaseConfig = { url: supabaseUrl, key: supabaseKey, bucket };
 
@@ -123,20 +99,11 @@ async function initStorage() {
   }
 
   storageMode = 'local-fs';
-  containerClient = null;
   supabaseConfig = null;
   fs.mkdirSync(getBlobRootDir(), { recursive: true });
 }
 
 async function uploadBlob(blobKey, buffer, mimeType) {
-  if (storageMode === 'azure-blob' && containerClient) {
-    const blockBlob = containerClient.getBlockBlobClient(blobKey);
-    await blockBlob.uploadData(buffer, {
-      blobHTTPHeaders: { blobContentType: mimeType || 'application/octet-stream' }
-    });
-    return;
-  }
-
   if (storageMode === 'supabase-storage' && supabaseConfig) {
     const objectPath = `${encodeURIComponent(supabaseConfig.bucket)}/${encodeBlobPath(blobKey)}`;
     const res = await fetch(`${supabaseConfig.url}/storage/v1/object/${objectPath}`, {
@@ -160,11 +127,6 @@ async function uploadBlob(blobKey, buffer, mimeType) {
 }
 
 async function downloadBlob(blobKey) {
-  if (storageMode === 'azure-blob' && containerClient) {
-    const blockBlob = containerClient.getBlockBlobClient(blobKey);
-    return blockBlob.downloadToBuffer();
-  }
-
   if (storageMode === 'supabase-storage' && supabaseConfig) {
     const objectPath = `${encodeURIComponent(supabaseConfig.bucket)}/${encodeBlobPath(blobKey)}`;
     const res = await fetch(`${supabaseConfig.url}/storage/v1/object/${objectPath}`, {
@@ -191,12 +153,6 @@ async function downloadBlob(blobKey) {
 }
 
 async function deleteBlob(blobKey) {
-  if (storageMode === 'azure-blob' && containerClient) {
-    const blockBlob = containerClient.getBlockBlobClient(blobKey);
-    await blockBlob.deleteIfExists();
-    return;
-  }
-
   if (storageMode === 'supabase-storage' && supabaseConfig) {
     const res = await fetch(
       `${supabaseConfig.url}/storage/v1/object/${encodeURIComponent(supabaseConfig.bucket)}`,
