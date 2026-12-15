@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: arsipcloud
+      POSTGRES_PASSWORD: arsipcloud_dev_password
+      POSTGRES_DB: arsipcloud
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arsipcloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      NODE_ENV: development
+      JWT_SECRET: dev-docker-secret-ganti-di-production
+      DATABASE_URL: postgres://arsipcloud:arsipcloud_dev_password@postgres:5432/arsipcloud
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
+      AZURE_STORAGE_CONTAINER: documents
+      AZURE_RESOURCE_GROUP: rg-arsipcloud
+      AZURE_REGION: southeastasia
+      CONTAINER_APP_NAME: arsipcloud-app
+      CONTAINER_APP_REVISION: docker-compose-local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - appdata:/app/data
+
+volumes:
+  pgdata:
+  appdata:

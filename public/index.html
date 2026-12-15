@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArsipCloud</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-layout">
+      <section class="auth-intro">
+        <div class="brand-mark-row">
+          <span class="brand-glyph" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+            </svg>
+          </span>
+          <span class="brand-wordmark">ArsipCloud</span>
+        </div>
+
+        <h1 class="auth-headline">Pengelola dokumen cloud dengan penyimpanan Azure Blob dan analitik MapReduce</h1>
+        <p class="auth-subhead">Unggah, kelola hak akses pengguna, pantau metrik container, dan ringkas isi dokumen secara langsung dari satu ruang kerja</p>
+
+        <div class="arch-preview-panel">
+          <div class="arch-preview-head">
+            <span>Lapisan arsitektur sistem</span>
+            <span class="mono-meta">HTTPS · Docker</span>
+          </div>
+          <div class="arch-layer-list">
+            <div class="arch-layer-row">
+              <span class="arch-layer-name">Virtualisasi &amp; Hosting</span>
+              <span class="mono-meta">Azure Container Apps</span>
+            </div>
+            <div class="arch-layer-row">
+              <span class="arch-layer-name">Keamanan &amp; Otorisasi</span>
+              <span class="mono-meta">JWT HttpOnly · RBAC</span>
+            </div>
+            <div class="arch-layer-row">
+              <span class="arch-layer-name">Penyimpanan Objek</span>
+              <span class="mono-meta">Azure Blob Storage</span>
+            </div>
+            <div class="arch-layer-row">
+              <span class="arch-layer-name">Analitik Dokumen</span>
+              <span class="mono-meta">Map → Shuffle → Reduce</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="auth-card-wrap">
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab is-active" data-auth-mode="login" role="tab" aria-selected="true">Masuk</button>
+            <button type="button" class="auth-tab" data-auth-mode="register" role="tab" aria-selected="false">Daftar akun</button>
+          </div>
+
+          <form id="auth-form" class="auth-form" novalidate>
+            <div id="register-name-group" class="field-group hidden">
+              <label for="auth-name" class="field-label">Nama lengkap</label>
+              <input id="auth-name" name="name" type="text" class="text-input" placeholder="Nama mahasiswa atau operator" autocomplete="name">
+            </div>
+
+            <div class="field-group">
+              <label for="auth-email" class="field-label">Email</label>
+              <input id="auth-email" name="email" type="email" class="text-input" placeholder="nama@arsipcloud.id" autocomplete="email" required>
+            </div>
+
+            <div class="field-group">
+              <label for="auth-password" class="field-label">Kata sandi</label>
+              <input id="auth-password" name="password" type="password" class="text-input" placeholder="Minimal 6 karakter" autocomplete="current-password" required>
+            </div>
+
+            <div id="auth-error" class="form-error hidden" role="alert"></div>
+
+            <button id="auth-submit" type="submit" class="btn btn-primary btn-full">Masuk ke ruang kerja</button>
+          </form>
+
+          <div class="demo-fill-block">
+            <div class="demo-fill-label">Akun demo siap pakai</div>
+            <div class="demo-fill-actions">
+              <button type="button" class="btn btn-secondary btn-compact" data-fill-demo="admin">Isi akun Admin</button>
+              <button type="button" class="btn btn-secondary btn-compact" data-fill-demo="user">Isi akun User</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-top">
+        <div class="brand-mark-row">
+          <span class="brand-glyph" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+            </svg>
+          </span>
+          <span class="brand-wordmark">ArsipCloud</span>
+        </div>
+
+        <nav class="nav-list">
+          <button type="button" class="nav-item is-active" data-view="documents">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                <path d="M10 9H8" />
+                <path d="M16 13H8" />
+                <path d="M16 17H8" />
+              </svg>
+            </span>
+            <span>Dokumen</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="analytics">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18" />
+                <path d="M18 17V9" />
+                <path d="M13 17V5" />
+                <path d="M8 17v-3" />
+              </svg>
+            </span>
+            <span>Analitik MapReduce</span>
+          </button>
+
+          <button type="button" id="nav-admin-btn" class="nav-item hidden" data-view="users">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <span>Pengguna &amp; Akses</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="resources">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+                <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+                <line x1="6" y1="6" x2="6.01" y2="6" />
+                <line x1="6" y1="18" x2="6.01" y2="18" />
+              </svg>
+            </span>
+            <span>Resource Cloud</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="user-card-meta">
+            <div id="sidebar-user-name" class="user-name">Pengguna</div>
+            <div class="user-role-row">
+              <span id="sidebar-user-email" class="mono-meta"></span>
+              <span id="sidebar-user-role" class="role-tag">user</span>
+            </div>
+          </div>
+          <button id="logout-btn" type="button" class="btn btn-secondary btn-compact btn-full">Keluar</button>
+        </div>
+
+        <div class="cloud-status-footer" title="Status driver penyimpanan aktif">
+          <span id="cloud-status-dot" class="status-dot is-local"></span>
+          <span id="cloud-status-label" class="mono-meta">local-fs · sqlite</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="mobile-topbar">
+        <button id="mobile-menu-btn" type="button" class="icon-btn" aria-label="Buka navigasi">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
+        </button>
+        <span class="brand-wordmark">ArsipCloud</span>
+      </header>
+
+      <main class="main-content">
+        <!-- View: Dokumen -->
+        <section id="view-documents" class="view-section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Dokumen</h1>
+              <p id="documents-scope-note" class="page-subtitle">Daftar dokumen tersimpan pada cloud storage</p>
+            </div>
+            <button id="toggle-upload-btn" type="button" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>Unggah dokumen</span>
+            </button>
+          </div>
+
+          <div id="upload-panel" class="card upload-panel hidden">
+            <div class="upload-panel-head">
+              <h2 class="section-heading">Unggah file baru</h2>
+              <button id="close-upload-btn" type="button" class="btn btn-secondary btn-compact">Tutup</button>
+            </div>
+            <form id="upload-form" class="upload-form">
+              <div class="upload-grid">
+                <div class="field-group">
+                  <label for="doc-title" class="field-label">Judul dokumen</label>
+                  <input id="doc-title" name="title" type="text" class="text-input" placeholder="Opsional, otomatis dari nama file">
+                </div>
+                <div class="field-group">
+                  <label for="doc-category" class="field-label">Kategori</label>
+                  <select id="doc-category" name="category" class="text-input">
+                    <option value="Akademik">Akademik</option>
+                    <option value="Laporan">Laporan</option>
+                    <option value="Teknis">Teknis</option>
+                    <option value="Administrasi">Administrasi</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="doc-file" class="field-label">Pilih file (maksimal 10 MB)</label>
+                <input id="doc-file" name="file" type="file" class="file-input" required>
+              </div>
+              <div id="upload-error" class="form-error hidden" role="alert"></div>
+              <div class="upload-actions">
+                <button id="upload-submit-btn" type="submit" class="btn btn-primary">Simpan ke cloud storage</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="stats-grid">
+            <div class="card stat-card">
+              <div class="stat-label">Total dokumen</div>
+              <div id="stat-doc-count" class="stat-value">0</div>
+              <div id="stat-doc-note" class="stat-note">Tersedia untuk diunduh</div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-label">Kapasitas terpakai</div>
+              <div id="stat-total-bytes" class="stat-value">0 B</div>
+              <div id="stat-categories-note" class="stat-note">0 kategori aktif</div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-label">Driver penyimpanan</div>
+              <div id="stat-storage-driver" class="stat-value stat-value-text">local-fs</div>
+              <div id="stat-storage-container" class="stat-note mono-meta">container: documents</div>
+            </div>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="search-wrap">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input id="search-input" type="search" class="text-input search-input" placeholder="Cari judul atau nama file">
+            </div>
+
+            <div class="filter-pills" id="category-filters" role="group" aria-label="Filter kategori">
+              <button type="button" class="filter-pill is-active" data-category="Semua">Semua</button>
+              <button type="button" class="filter-pill" data-category="Akademik">Akademik</button>
+              <button type="button" class="filter-pill" data-category="Laporan">Laporan</button>
+              <button type="button" class="filter-pill" data-category="Teknis">Teknis</button>
+              <button type="button" class="filter-pill" data-category="Administrasi">Administrasi</button>
+              <button type="button" class="filter-pill" data-category="Lainnya">Lainnya</button>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Dokumen</th>
+                    <th>Kategori</th>
+                    <th>Pemilik</th>
+                    <th class="align-right">Ukuran</th>
+                    <th>Diunggah</th>
+                    <th class="align-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="documents-tbody">
+                  <tr>
+                    <td colspan="6" class="empty-cell">Memuat daftar dokumen</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View: Analitik MapReduce -->
+        <section id="view-analytics" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Analitik MapReduce</h1>
+              <p class="page-subtitle">Ekstraksi kata kunci dan agregasi arsip melalui fase Map, Shuffle, dan Reduce</p>
+            </div>
+            <button id="run-mapreduce-btn" type="button" class="btn btn-primary">Jalankan MapReduce</button>
+          </div>
+
+          <div class="pipeline-grid">
+            <div class="card pipeline-card">
+              <div class="pipeline-step-head">
+                <span class="pipeline-step-name">1. Map</span>
+                <span id="mr-map-ms" class="mono-meta">0 ms</span>
+              </div>
+              <div id="mr-map-pairs" class="stat-value">0</div>
+              <div id="mr-map-meta" class="stat-note">Menunggu eksekusi batch</div>
+            </div>
+
+            <div class="card pipeline-card">
+              <div class="pipeline-step-head">
+                <span class="pipeline-step-name">2. Shuffle &amp; Group</span>
+                <span id="mr-shuffle-ms" class="mono-meta">0 ms</span>
+              </div>
+              <div id="mr-shuffle-keys" class="stat-value">0</div>
+              <div id="mr-shuffle-meta" class="stat-note">Key unik dikelompokkan</div>
+            </div>
+
+            <div class="card pipeline-card">
+              <div class="pipeline-step-head">
+                <span class="pipeline-step-name">3. Reduce</span>
+                <span id="mr-reduce-ms" class="mono-meta">0 ms</span>
+              </div>
+              <div id="mr-reduce-words" class="stat-value">0</div>
+              <div id="mr-reduce-meta" class="stat-note">Total kata terindeks</div>
+            </div>
+          </div>
+
+          <div class="analytics-split">
+            <div class="card chart-card">
+              <div class="card-head-row">
+                <div>
+                  <h2 class="section-heading">Kata kunci teratas</h2>
+                  <p class="card-caption">Frekuensi istilah terbanyak dari dokumen teks yang dapat diakses</p>
+                </div>
+                <span id="mr-total-duration" class="mono-meta"></span>
+              </div>
+              <div id="mr-terms-chart" class="terms-chart">
+                <div class="empty-state">Tekan Jalankan MapReduce untuk memproses dokumen</div>
+              </div>
+            </div>
+
+            <div class="card summary-card">
+              <h2 class="section-heading">Distribusi tipe &amp; kategori</h2>
+              <p class="card-caption">Hasil reduce berdasarkan ekstensi file dan kategori</p>
+              <div id="mr-breakdown" class="breakdown-list">
+                <div class="empty-state">Belum ada hasil agregasi</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View: Pengguna & Akses (Admin Only) -->
+        <section id="view-users" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Pengguna &amp; Akses</h1>
+              <p class="page-subtitle">Kontrol akses berbasis peran antara Admin dan User</p>
+            </div>
+          </div>
+
+          <div class="users-split">
+            <div class="card table-card">
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Nama</th>
+                      <th>Email</th>
+                      <th>Peran</th>
+                      <th class="align-right">Dokumen</th>
+                      <th class="align-right">Ubah peran</th>
+                    </tr>
+                  </thead>
+                  <tbody id="users-tbody">
+                    <tr>
+                      <td colspan="5" class="empty-cell">Memuat daftar pengguna</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card summary-card">
+              <h2 class="section-heading">Kebijakan keamanan aktif</h2>
+              <div class="kv-list">
+                <div class="kv-row">
+                  <span class="kv-key">Autentikasi sesi</span>
+                  <span class="mono-meta">JWT HttpOnly</span>
+                </div>
+                <div class="kv-row">
+                  <span class="kv-key">Hashing sandi</span>
+                  <span class="mono-meta">bcrypt (10 rounds)</span>
+                </div>
+                <div class="kv-row">
+                  <span class="kv-key">Akses Blob Storage</span>
+                  <span class="mono-meta">Private container</span>
+                </div>
+                <div class="kv-row">
+                  <span class="kv-key">Isolasi data</span>
+                  <span class="mono-meta">Peran Admin / Pemilik</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View: Resource Cloud -->
+        <section id="view-resources" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Resource Cloud</h1>
+              <p class="page-subtitle">Konfigurasi virtualisasi container, penyimpanan, dan metrik runtime</p>
+            </div>
+            <button id="refresh-resources-btn" type="button" class="btn btn-secondary">Segarkan metrik</button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="card stat-card">
+              <div class="stat-label">Memori proses (RSS)</div>
+              <div id="res-memory-rss" class="stat-value">0 MB</div>
+              <div id="res-memory-heap" class="stat-note">Heap terpakai 0 MB</div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-label">Waktu aktif container</div>
+              <div id="res-uptime" class="stat-value">0 dtk</div>
+              <div id="res-node-version" class="stat-note mono-meta">Node.js</div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-label">CPU tersedia</div>
+              <div id="res-cpu-count" class="stat-value">0</div>
+              <div id="res-platform" class="stat-note mono-meta">Runtime host</div>
+            </div>
+          </div>
+
+          <div class="analytics-split">
+            <div class="card summary-card">
+              <h2 class="section-heading">Konfigurasi Azure &amp; driver aktif</h2>
+              <div id="resource-kv-list" class="kv-list"></div>
+            </div>
+
+            <div class="card summary-card">
+              <h2 class="section-heading">Alur arsitektur permintaan</h2>
+              <p class="card-caption">Pemetaan komponen cloud dalam satu Resource Group</p>
+              <div class="flow-diagram">
+                <div class="flow-node">
+                  <span class="flow-node-title">Client Browser</span>
+                  <span class="mono-meta">HTTPS · TLS</span>
+                </div>
+                <div class="flow-arrow" aria-hidden="true">↓</div>
+                <div class="flow-node is-accent">
+                  <span class="flow-node-title">Azure Container Apps (Docker)</span>
+                  <span class="mono-meta">Express · Auth RBAC · MapReduce</span>
+                </div>
+                <div class="flow-arrow" aria-hidden="true">↓</div>
+                <div class="flow-targets">
+                  <div class="flow-node">
+                    <span class="flow-node-title">Object Storage</span>
+                    <span id="flow-storage-label" class="mono-meta">Azure Blob Storage</span>
+                  </div>
+                  <div class="flow-node">
+                    <span class="flow-node-title">Metadata DB</span>
+                    <span id="flow-db-label" class="mono-meta">PostgreSQL / SQLite</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
